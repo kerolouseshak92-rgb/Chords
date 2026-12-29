@@ -90,8 +90,22 @@ function rank(list){
 }
 function keyCandidates(){
   const {out}=rank(frames);
-  return out.map((score,index)=>({score,index})).sort((a,b)=>b.score-a.score).slice(0,3)
-    .map(x=>MQ[x.index/12|0].n+' على '+N[x.index%12]);
+  return out.map((score,index)=>({score,index,label:MQ[index/12|0].n+' على '+N[index%12]}))
+    .sort((a,b)=>b.score-a.score).slice(0,3);
+}
+let keyChoices=[];
+function renderKeySuggestions(){
+  const host=$('keySuggestions');
+  if(!host)return;
+  host.innerHTML='';
+  keyChoices.forEach(c=>{
+    const b=document.createElement('button');
+    b.type='button';
+    b.className='key-choice'+(+$('key').value===c.index?' active':'');
+    b.textContent=c.label;
+    b.onclick=()=>{$('key').value=c.index;renderKeySuggestions();harmonise()};
+    host.append(b);
+  });
 }
 function findKey(){const {out}=rank(frames);return out.indexOf(Math.max(...out))}
 function localKeys(all){
@@ -503,7 +517,8 @@ $('save').onclick=async()=>{
 };
 $('vv').oninput=$('iv').oninput=levels;
 $('inst').onchange=stop;$('style').onchange=$('drums').onchange=harmonise;
-['key','bpm','beats','off'].forEach(i=>$(i).onchange=harmonise);
+$('key').onchange=()=>{renderKeySuggestions();harmonise()};
+['bpm','beats','off'].forEach(i=>$(i).onchange=harmonise);
 let rec,clicks,asking=false;
 function click(t,strong){
   const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=strong?3600:3000;
@@ -574,7 +589,7 @@ async function load(f,known){
     if(b.duration>300){$('msg').textContent='التسجيل أطول من ٥ دقايق. ارفع جزء أقصر.';return}
     await loadSamples();buf=b;for(const k in cache)delete cache[k];await new Promise(r=>setTimeout(r,50));analyse();await refine();weigh();raw=buf;clickInfo=known&&known.sound?known:null;$('clean').hidden=!clickInfo;$('clean').textContent='امسح التكة من التسجيل';
     if(!frames.some(f=>f.midi!==null)){$('msg').textContent='مالقتش نغمات واضحة. سجّل في مكان هادي وقرّب من المايك.';return}
-    $('key').value=findKey();$('keyConfidence').textContent='أقرب المقامات: '+keyCandidates().join('، ');$('bpm').value=known?known.bpm:findTempo();if(known)$('beats').value=known.beats;
+    $('key').value=findKey();keyChoices=keyCandidates();$('keyConfidence').textContent='أقرب 3 مقامات للتسجيل: '+keyChoices.map(c=>c.label).join('، ');renderKeySuggestions();$('bpm').value=known?known.bpm:findTempo();if(known)$('beats').value=known.beats;
     const first=frames.findIndex(f=>f.midi!==null);$('off').value=(known?known.off:first*hopT).toFixed(2);
     $('save').disabled=true;$('panel').hidden=false;harmonise();
   }catch(err){$('msg').textContent='التسجيل ماتفتحش. جرّب تاني أو ارفع MP3 أو WAV.'}
