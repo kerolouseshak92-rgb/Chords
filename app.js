@@ -475,7 +475,17 @@ vg=ctx.createGain();ig=ctx.createGain();vg.connect(ctx.destination);
     }
     else if(style=='hit')for(let i=0;i<beats;i++)[bass,...v].forEach((m,j)=>src(note(m,kind),start+i*beat+j*(kind=='piano'?0:.018),out,beat*.95,i?.55:.75));
     else if(style=='pad'){hit(bass,start,.8);v.forEach((m,j)=>hit(m,start+(j+1)*.07,.65));hit(v[0]+12,start+len/2,.4)}
-    else if(kind=='piano'&&style!='padarp'&&style!='arp'){
+    else if(style=='strum'&&kind=='guitar'){
+      for(let i=0;i<beats*2;i++){
+        const down=i%2===0,t=start+i*beat/2,seq=down?[bass,...v]:[...v].reverse();
+        seq.forEach((m,j)=>hit(m,t+j*.014,down?.62:.4));
+      }
+    }
+    else if(style=='broken'&&kind=='piano'){
+      const seq=[bass,...v,bass+12,...v.slice().reverse()];
+      for(let i=0;i<beats*2;i++)hit(seq[i%seq.length],start+i*beat/2,i%2?.4:.58);
+    }
+    else if(kind=='piano'&&style!='padarp'&&style!='arp'&&style!='broken'&&style!='strum'){
       hit(bass,start,.8);hit(bass+12,start,.4);
       for(let i=0;i<beats;i++){
         if(i%2==0)v.forEach(m=>hit(m,start+i*beat,i?.35:.5));
@@ -525,7 +535,15 @@ $('save').onclick=async()=>{
   finally{btn.disabled=false}
 };
 $('vv').oninput=$('iv').oninput=levels;
-$('inst').onchange=stop;$('style').onchange=$('drums').onchange=harmonise;
+function updateStyleOptions(){
+  const piano=$('inst').value==='piano';
+  $('style').querySelector('[value="broken"]').disabled=!piano;
+  $('style').querySelector('[value="strum"]').disabled=piano;
+  if($('style').selectedOptions[0].disabled)$('style').value='flow';
+}
+$('inst').onchange=()=>{stop();updateStyleOptions()};
+updateStyleOptions();
+$('style').onchange=$('drums').onchange=harmonise;
 $('key').onchange=()=>{renderKeySuggestions();harmonise()};
 ['bpm','beats','off'].forEach(i=>$(i).onchange=harmonise);
 let rec,clicks,asking=false;
