@@ -44,7 +44,12 @@ async function refine(){
     if(notes.length){
       const lead=frames.map(()=>null),amp=frames.map(()=>0);
       notes.forEach(n=>{for(let i=Math.round(n.startTimeSeconds/hopT);i<(n.startTimeSeconds+n.durationSeconds)/hopT&&i<frames.length;i++)if(n.amplitude>amp[i]){amp[i]=n.amplitude;lead[i]=n.pitchMidi}});
-      frames.forEach((f,i)=>f.midi=lead[i]===null?null:lead[i]);
+      frames.forEach((f,i)=>{
+        if(lead[i]===null){f.midi=null;return}
+        const raw=f.raw===null?lead[i]:f.raw-tune;
+        const micro=Math.round((raw-Math.round(raw))*2)/2;
+        f.midi=lead[i]+micro;
+      });
       return;
     }
   }catch(e){console.warn(e)}
@@ -158,7 +163,7 @@ async function startLive(){
         if(silent>1&&!replied&&chord){replied=true;heard.slice(-2).forEach((m,j)=>hit(64+((m-64)%12+12)%12,now+j*.3,.22,bus))}
         return;
       }
-      silent=0;const m=Math.round(p);h[((Math.round(p*2)%24)+24)%24]+=1;
+      silent=0;const m=Math.round(p*2)/2;h[((Math.round(p*2)%24)+24)%24]+=1;
       if(m===cand)count++;else{cand=m;count=1}
       if(count!==2||m===note0)return;
       note0=m;heard.push(m);if(heard.length>8)heard.shift();replied=false;
