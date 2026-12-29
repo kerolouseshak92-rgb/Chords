@@ -80,6 +80,11 @@ function rank(list){
   MQ.forEach((m,mi)=>{for(let t=0;t<12;t++)out[mi*12+t]=m.sc.reduce((a,d)=>a+h[(d+t*2)%24],0)/tot+end[t]*.35+h[t*2]/tot*.4+h[(t*2+14)%24]/tot*.15-(mi>3?.02:0)});
   return {out,n:voiced.length};
 }
+function keyCandidates(){
+  const {out}=rank(frames);
+  return out.map((score,index)=>({score,index})).sort((a,b)=>b.score-a.score).slice(0,3)
+    .map(x=>MQ[x.index/12|0].n+' على '+N[x.index%12]);
+}
 function findKey(){const {out}=rank(frames);return out.indexOf(Math.max(...out))}
 function localKeys(all){
   const main=+$('key').value,root=main%12,keys=[];
@@ -551,7 +556,7 @@ async function load(f,known){
     if(b.duration>300){$('msg').textContent='التسجيل أطول من ٥ دقايق. ارفع جزء أقصر.';return}
     await loadSamples();buf=b;for(const k in cache)delete cache[k];await new Promise(r=>setTimeout(r,50));analyse();await refine();weigh();raw=buf;clickInfo=known&&known.sound?known:null;$('clean').hidden=!clickInfo;$('clean').textContent='امسح التكة من التسجيل';
     if(!frames.some(f=>f.midi!==null)){$('msg').textContent='مالقتش نغمات واضحة. سجّل في مكان هادي وقرّب من المايك.';return}
-    $('key').value=findKey();$('bpm').value=known?known.bpm:findTempo();if(known)$('beats').value=known.beats;
+    $('key').value=findKey();$('keyConfidence').textContent='أقرب المقامات: '+keyCandidates().join('، ');$('bpm').value=known?known.bpm:findTempo();if(known)$('beats').value=known.beats;
     const first=frames.findIndex(f=>f.midi!==null);$('off').value=(known?known.off:first*hopT).toFixed(2);
     $('save').disabled=true;$('panel').hidden=false;harmonise();
   }catch(err){$('msg').textContent='التسجيل ماتفتحش. جرّب تاني أو ارفع MP3 أو WAV.'}
