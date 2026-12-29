@@ -209,8 +209,8 @@ function options(k=+$('key').value){
     let idx=scale.findIndex(x=>x===rootStep);
     if(idx<0)idx=scale.reduce((best,x,i)=>Math.abs(((x-rootStep+36)%24)-12)<Math.abs(((scale[best]-rootStep+36)%24)-12)?i:best,0);
     const degree=d=>{const pos=idx+d,oct=Math.floor(pos/scale.length);return (scale[pos%scale.length]+oct*24)%24};
-    const notes=[rootStep];
-    if(q!=='5')notes.push(q==='sus4'?degree(3):degree(2));
+    const notes=[rootStep],third=degree(2);
+    if(q!=='5'||third%2)notes.push(q==='sus4'?degree(3):third);
     notes.push(degree(4));
     if(['maj7','m7','7'].includes(q))notes.push(degree(6));
     return {r,q,w,name:N[r]+q+(notes.some(n=>n%2)?' ربع تون':''),notes};
