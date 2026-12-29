@@ -213,7 +213,7 @@ function options(k=+$('key').value){
     if(q!=='5')notes.push(q==='sus4'?degree(3):degree(2));
     notes.push(degree(4));
     if(['maj7','m7','7'].includes(q))notes.push(degree(6));
-    return {r,q,w,name:N[r]+q,notes};
+    return {r,q,w,name:N[r]+q+(notes.some(n=>n%2)?' ربع تون':''),notes};
   };
   const out=list.map(([d,q,w])=>make((root+d)%12,q,w));
   if(mi<2)list.forEach(([d,q])=>{const r=(root+d)%12;out.push(make(r,q=='m'?'m7':(d==7||d==10?'7':'maj7'),0));if(d==7)out.push(make(r,'sus4',0))});
@@ -262,9 +262,9 @@ $('other').onclick=()=>{
 };
 function harmonise(){
   stop();cur=0;
-  const o=[],find=(r,q)=>o.find(c=>c.r==r&&c.q==q);
+  const o=[],find=(r,q,base)=>o.find(c=>c.r==r&&c.q==q&&(!base||c.notes.slice(0,3).join(',')===base.notes.slice(0,3).join(',')));
   let all=segments(),score=null;const back=[],keys=localKeys(all),sets={},bases=[];
-  [...new Set(keys)].forEach(k=>{sets[k]=options(k).map(c=>{let x=o.find(y=>y.name==c.name);if(!x){o.push(x={...c})}return {...x,w:c.w,ref:x}})});
+  [...new Set(keys)].forEach(k=>{sets[k]=options(k).map(c=>{let x=o.find(y=>y.name==c.name&&y.notes.join(',')===c.notes.join(','));if(!x){o.push(x={...c})}return {...x,w:c.w,ref:x}})});
   // GHAMMAZ: each maqam's main pivot/modulation note, in semitones above the tonic
   // (عجم ونهاوند بياخدوا نقلاتهم من جدول الكوردات الفعلي؛ صبا مقام غير منتظم وسايبينه من غير تحيز)
   const GHAMMAZ=[null,7,5,7,5,7,null];
@@ -304,8 +304,8 @@ function harmonise(){
   segs=all;chords=picks.map((c,b)=>{
     const root=all[b].key%12,h=hist(all[b]),tot=h.reduce((a,x)=>a+x)||1,next=picks[b+1],dom=c.r==(root+7)%12&&c.q!='m';
     if(b==picks.length-1||all[b].key>=24)return c;
-    if(dom&&next&&next.r==root){const x=find(c.r,all[b].e-all[b].s>1.8?'sus4':'7');if(x)return x}
-    const x=find(c.r,c.q=='m'?'m7':(dom||c.r==(root+10)%12?'7':'maj7'));
+    if(dom&&next&&next.r==root){const x=find(c.r,all[b].e-all[b].s>1.8?'sus4':'7',c);if(x)return x}
+    const x=find(c.r,c.q=='m'?'m7':(dom||c.r==(root+10)%12?'7':'maj7'),c);
     if(x&&b){const sev=x.notes[3];if(h[sev]/tot>.08||h[(sev+2)%24]/tot+h[(sev+22)%24]/tot<.16)return x}
     return c;
   });
