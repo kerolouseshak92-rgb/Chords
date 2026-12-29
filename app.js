@@ -304,7 +304,7 @@ function harmonise(){
   segs=all;chords=picks.map((c,b)=>{
     const root=all[b].key%12,h=hist(all[b]),tot=h.reduce((a,x)=>a+x)||1,next=picks[b+1],dom=c.r==(root+7)%12&&c.q!='m';
     if(b==picks.length-1||all[b].key>=24)return c;
-    if(dom&&next&&next.r==root){const x=find(c.r,all[b].e-all[b].s>1.8?'sus4':'7',c);if(x)return x}
+    if(dom&&next&&next.r==root){const x=find(c.r,all[b].e-all[b].s>1.8?'sus4':'7',all[b].e-all[b].s>1.8?null:c);if(x)return x}
     const x=find(c.r,c.q=='m'?'m7':(dom||c.r==(root+10)%12?'7':'maj7'),c);
     if(x&&b){const sev=x.notes[3];if(h[sev]/tot>.08||h[(sev+2)%24]/tot+h[(sev+22)%24]/tot<.16)return x}
     return c;
