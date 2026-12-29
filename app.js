@@ -66,8 +66,11 @@ function weigh(){
   }
 }
 function histogram(from,to){
-  const h=Array(12).fill(0);
-  for(let i=Math.max(0,from);i<Math.min(to,frames.length);i++){const f=frames[i];if(f.midi!==null)h[((Math.round(f.midi)%12)+12)%12]+=f.e*(f.w||1)}
+  const h=Array(24).fill(0);
+  for(let i=Math.max(0,from);i<Math.min(to,frames.length);i++){
+    const f=frames[i];
+    if(f.midi!==null)h[((Math.round(f.midi*2)%24)+24)%24]+=f.e*(f.w||1);
+  }
   return h;
 }
 function rank(list){
@@ -134,10 +137,10 @@ async function startLive(){
       $('lsave').hidden=false;$('lredo').hidden=false;
       $('lmsg').textContent='شوف المعاينة، وبعدين احفظ أو سجّل تاني.';
     };
-    const base=options(k).filter(c=>c.w),h=Array(12).fill(0),step=Math.max(1,Math.round(ctx.sampleRate/11025)),raw=new Float32Array(an.fftSize),x=new Float32Array(an.fftSize/step|0);
+    const base=options(k).filter(c=>c.w),h=Array(24).fill(0),step=Math.max(1,Math.round(ctx.sampleRate/11025)),raw=new Float32Array(an.fftSize),x=new Float32Array(an.fftSize/step|0);
     let chord=null,bus=null,changed=0,cand=null,count=0,note0=null,heard=[],silent=0,struck=0,replied=true,turn=0;
     const hit=(m,at,vel,dest)=>{const src0=ctx.createBufferSource(),g=ctx.createGain();src0.buffer=note(m,kind);g.gain.value=vel;src0.connect(g).connect(dest);src0.start(at)};
-    const voicing=c=>c.notes.map(n=>52+((n-52)%12+12)%12).sort((a,b)=>a-b);
+    const voicing=c=>c.notes.map(n=>52+((n/2-52)%12+12)%12).sort((a,b)=>a-b);
     const change=c=>{
       const t=ctx.currentTime;
       if(bus){bus.gain.setTargetAtTime(0,t,.15);const old=bus;setTimeout(()=>old.disconnect(),1500)}
@@ -155,12 +158,12 @@ async function startLive(){
         if(silent>1&&!replied&&chord){replied=true;heard.slice(-2).forEach((m,j)=>hit(64+((m-64)%12+12)%12,now+j*.3,.22,bus))}
         return;
       }
-      silent=0;const m=Math.round(p);h[((m%12)+12)%12]+=1;
+      silent=0;const m=Math.round(p);h[((Math.round(p*2)%24)+24)%24]+=1;
       if(m===cand)count++;else{cand=m;count=1}
       if(count!==2||m===note0)return;
       note0=m;heard.push(m);if(heard.length>8)heard.shift();replied=false;
       const tot=h.reduce((a,b)=>a+b);
-      const fit=c=>c.notes.reduce((a,n)=>a+h[n]-(c.notes.includes((n+1)%12)?0:h[(n+1)%12]*.7),0)/tot+c.w*.12+(chord&&(c.r-chord.r+12)%12==5?.07:0);
+      const fit=c=>c.notes.reduce((a,n)=>a+h[n]-(c.notes.includes((n+2)%24)?0:h[(n+2)%24]*.7),0)/tot+c.w*.12+(chord&&(c.r-chord.r+12)%12==5?.07:0);
       const best=base.reduce((a,c)=>fit(c)>fit(a)?c:a);
       if(!chord||best!==chord&&now-changed>1.6&&fit(best)>fit(chord)+.12)change(best);
       else if(now-struck>.6){const v=voicing(chord),n=[v[1],v[2]||v[0]+12,v[0]+12][turn++%3];if(![1,11].includes((((n-m)%12)+12)%12)){hit(n,now,.22,bus);struck=now}}
@@ -195,8 +198,18 @@ function findTempo(){
 }
 function options(k=+$('key').value){
   const root=k%12,mi=k/12|0,list=MQ[mi].ch;
-  const iv={'':[0,4,7],m:[0,3,7],5:[0,7],maj7:[0,4,7,11],7:[0,4,7,10],m7:[0,3,7,10],sus4:[0,5,7]};
-  const make=(r,q,w)=>({r,q,w,name:N[r]+q,notes:iv[q].map(x=>(r+x)%12)});
+  const scale=MQ[mi].sc;
+  const make=(r,q,w)=>{
+    const rootStep=((r-root)*2+24)%24;
+    let idx=scale.findIndex(x=>x===rootStep);
+    if(idx<0)idx=scale.reduce((best,x,i)=>Math.abs(((x-rootStep+36)%24)-12)<Math.abs(((scale[best]-rootStep+36)%24)-12)?i:best,0);
+    const degree=d=>{const pos=idx+d,oct=Math.floor(pos/scale.length);return (scale[pos%scale.length]+oct*24)%24};
+    const notes=[rootStep];
+    if(q!=='5')notes.push(q==='sus4'?degree(3):degree(2));
+    notes.push(degree(4));
+    if(['maj7','m7','7'].includes(q))notes.push(degree(6));
+    return {r,q,w,name:N[r]+q,notes};
+  };
   const out=list.map(([d,q,w])=>make((root+d)%12,q,w));
   if(mi<2)list.forEach(([d,q])=>{const r=(root+d)%12;out.push(make(r,q=='m'?'m7':(d==7||d==10?'7':'maj7'),0));if(d==7)out.push(make(r,'sus4',0))});
   return out;
@@ -231,7 +244,7 @@ function preview(b){
   const bus=ctx.createGain();bus.connect(ctx.destination);
   const add=(data,when,vol,from,dur)=>{const n=ctx.createBufferSource(),v=ctx.createGain();n.buffer=data;v.gain.value=vol;n.connect(v).connect(bus);n.start(when,from,dur);sources.push(n)};
   if(len>0)add(buf,t,+$('vv').value,g.s,len);
-  [36+c.r+(c.r<4?12:0),...c.notes.map(n=>52+((n-52)%12+12)%12)].forEach((m,j)=>add(note(m,kind),t+j*.05,$('iv').value*.3,0,Math.max(1,len)));
+  [36+c.r+(c.r<4?12:0),...c.notes.map(n=>52+((n/2-52)%12+12)%12)].forEach((m,j)=>add(note(m,kind),t+j*.05,$('iv').value*.3,0,Math.max(1,len)));
 }
 $('other').onclick=()=>{
   const b=Math.min(cur,chords.length-1),g=segs[b],o=options(),h=hist(g),tot=h.reduce((a,x)=>a+x)||1;
@@ -269,8 +282,8 @@ function harmonise(){
       let v=tot?(h[c.notes[0]]*1.1+h[c.notes[1]]+(h[c.notes[2]]||0)*.9)/tot+c.w*.12:c.w*.05;
       if((b==0||b==all.length-1)&&!i)v+=.2;
       if(tot){
-        c.notes.forEach(n=>{const u=(n+1)%12;if(!c.notes.includes(u))v-=h[u]/tot*.7});
-        for(let k=Math.min(frames.length,Math.round(g.e/hopT))-1;k>=Math.round(g.s/hopT)&&k>=0;k--)if(frames[k].midi!==null&&frames[k].w>.9){v+=c.notes.includes(((Math.round(frames[k].midi)%12)+12)%12)?.18:-.06;break}
+        c.notes.forEach(n=>{const u=(n+2)%24;if(!c.notes.includes(u))v-=h[u]/tot*.7});
+        for(let k=Math.min(frames.length,Math.round(g.e/hopT))-1;k>=Math.round(g.s/hopT)&&k>=0;k--)if(frames[k].midi!==null&&frames[k].w>.9){v+=c.notes.includes(((Math.round(frames[k].midi*2)%24)+24)%24)?.18:-.06;break}
       }
       return v;
     });
@@ -288,7 +301,7 @@ function harmonise(){
     if(b==picks.length-1||all[b].key>=24)return c;
     if(dom&&next&&next.r==root){const x=find(c.r,all[b].e-all[b].s>1.8?'sus4':'7');if(x)return x}
     const x=find(c.r,c.q=='m'?'m7':(dom||c.r==(root+10)%12?'7':'maj7'));
-    if(x&&b){const sev=x.notes[3];if(h[sev]/tot>.08||h[(sev+1)%12]/tot+h[(sev+11)%12]/tot<.16)return x}
+    if(x&&b){const sev=x.notes[3];if(h[sev]/tot>.08||h[(sev+2)%24]/tot+h[(sev+22)%24]/tot<.16)return x}
     return c;
   });
   const moves=all.map((g,b)=>b&&g.key!==all[b-1].key?'عند الثانية '+Math.round(g.s)+' لـ'+MQ[g.key/12|0].n+' على '+N[g.key%12]:null).filter(Boolean);
@@ -398,7 +411,7 @@ vg=ctx.createGain();ig=ctx.createGain();vg.connect(ctx.destination);
         if(style!='pad')src(drum('hat'),t,dg,0,i%2?.5:.8);
       }
     }
-    const v=c.notes.map(n=>52+((n-52)%12+12)%12).sort((x,y)=>x-y);
+    const v=c.notes.map(n=>52+((n/2-52)%12+12)%12).sort((x,y)=>x-y);
     const bass=36+c.r+(c.r<4?12:0);
     const hit=(m,t,vel)=>{const at=t+rnd()*.012;src(note(m,kind),at,out,Math.max(.1,end-at),vel*(.9+rnd()*.2))};
     if(style=='flow'){
