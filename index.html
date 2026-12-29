@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>كوردات على صوتك</title>
+<meta name="claude:search" content="ارفع تسجيل لغناك واسمعه بكوردات بيانو أو جيتار. الصفحة بتقترح المقام وكورد لكل مازورة وتقدر تغيرهم. Singing accompaniment and chord generator.">
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@600&family=Readex+Pro:wght@300;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;color-scheme:light;
+  --bg:#f3e8d2;--ink:#2b2013;--card:#fbf3e3;--line:#d9c49c;
+  --acc:#a9721f;--acc2:#8a2f2f;--on:#fbf3e3;
+  --grain:repeating-linear-gradient(0deg,rgba(43,32,19,.035) 0px,rgba(43,32,19,.035) 1px,transparent 1px,transparent 3px),radial-gradient(ellipse at 50% -12%,rgba(169,114,31,.14),transparent 60%);
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+  color-scheme:dark;--bg:#1c140d;--ink:#f1e3c8;--card:#271d13;--line:#4a3a24;
+  --acc:#dba440;--acc2:#c35b48;--on:#1c140d;
+  --grain:repeating-linear-gradient(0deg,rgba(241,227,200,.035) 0px,rgba(241,227,200,.035) 1px,transparent 1px,transparent 3px),radial-gradient(ellipse at 50% -12%,rgba(219,164,64,.16),transparent 60%);
+}}
+:root[data-theme=dark]{
+  color-scheme:dark;--bg:#1c140d;--ink:#f1e3c8;--card:#271d13;--line:#4a3a24;
+  --acc:#dba440;--acc2:#c35b48;--on:#1c140d;
+  --grain:repeating-linear-gradient(0deg,rgba(241,227,200,.035) 0px,rgba(241,227,200,.035) 1px,transparent 1px,transparent 3px),radial-gradient(ellipse at 50% -12%,rgba(219,164,64,.16),transparent 60%);
+}
+*{box-sizing:inherit}
+body{margin:0;background-color:var(--bg);background-image:var(--grain);color:var(--ink);font:300 16px/1.75 "Readex Pro",sans-serif}
+main{max-width:640px;margin:auto;padding:28px 18px 52px}
+h1{font:600 2.3rem/1.35 "Reem Kufi",sans-serif;margin:0 0 16px;padding-bottom:16px;
+  background-image:linear-gradient(var(--acc),var(--acc)),linear-gradient(var(--line),var(--line));
+  background-size:52px 3px,52px 1px;background-position:right bottom,right calc(100% - 9px);background-repeat:no-repeat}
+label{display:block;margin-top:16px;font-weight:500}
+input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 11px;max-width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+input[type=file],input[type=range]{width:100%;accent-color:var(--acc)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>label{flex:1;min-width:130px}.row select,.row input{width:100%}
+button{font:inherit;font-weight:600;border:1px solid transparent;border-radius:999px;padding:12px 26px;margin:16px 8px 0 0;cursor:pointer;
+  background:linear-gradient(var(--acc),color-mix(in srgb,var(--acc) 82%,#000));color:var(--on);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.18)}
+button:active{box-shadow:inset 0 1px 3px rgba(0,0,0,.3)}
+button:disabled{opacity:.4;box-shadow:none;cursor:default}
+button#lredo,button#clean,button#other{background:transparent;color:var(--acc2);border-color:var(--acc2);box-shadow:none}
+details{margin:20px 0;border:1px solid var(--line);border-radius:14px;padding:4px 16px 16px;background:color-mix(in srgb,var(--card) 70%,transparent)}
+summary{font-weight:600;padding:12px 0;cursor:pointer;color:var(--acc2)}
+video{width:100%;border-radius:12px;margin-top:12px;border:1px solid var(--line)}
+#lchord{font:600 2.1rem "Reem Kufi",sans-serif;text-align:center;direction:ltr;margin-top:14px;padding:10px;
+  background:var(--card);border:2px solid var(--acc);border-radius:14px}
+#lamp{height:72px;width:72px;margin:14px auto 0;border:2px solid var(--line);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font:600 1.6rem "Reem Kufi",sans-serif;transition:background-color .08s linear,color .08s linear}
+#bars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:22px;direction:ltr}
+#bars select{appearance:none;border:1px solid var(--line);border-bottom:3px solid var(--line);border-radius:10px;background:var(--card);
+  font:600 1.1rem "Reem Kufi",sans-serif;text-align:center;min-width:0;padding:12px 2px}
+#bars select.now{border-color:var(--acc2);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc2) 35%,transparent)}
+small{color:color-mix(in srgb,var(--ink) 65%,transparent)}
+</style>
+</head>
+<body>
+<main>
+<h1>كوردات على صوتك</h1>
+<p>ارفع تسجيل لغناك لوحده من غير موسيقى. أحسن نتيجة لما تغني على سرعة ثابتة.</p>
+<div class="row">
+<label>سرعة المترونوم<input type="number" id="mbpm" min="50" max="180" value="80"></label>
+<label>العدّ<select id="mbeats"><option>4</option><option>3</option><option>2</option></select></label>
+</div>
+<label>المترونوم وأنا بسجل<select id="metro"><option value="light">نور بس (من غير سماعة)</option><option value="sound">تكة (البس سماعة)</option><option value="">من غير</option></select></label>
+<div id="lamp" aria-hidden="true" hidden></div>
+<button id="rec">سجّل</button>
+<label>أو ارفع تسجيل<input type="file" id="file" accept="audio/*,.m4a"></label>
+<p id="msg" role="status"></p>
+<details id="livebox">
+<summary>لايف بالفيديو (البس سماعة)</summary>
+<div class="row"><label>المقام والأساس<select id="lkey"></select></label>
+<label>الآلة<select id="linst"><option value="piano">بيانو</option><option value="guitar">جيتار كلاسيك</option></select></label></div>
+<video id="cam" muted playsinline hidden></video>
+<video id="camPreview" controls playsinline hidden></video>
+<div id="lchord"></div>
+<button id="lgo">ابدأ لايف</button> <button id="lsave" hidden>احفظ الفيديو</button> <button id="lredo" hidden>سجّل تاني</button>
+<p id="lmsg" role="status"></p>
+</details>
+<div id="panel" hidden>
+<div class="row">
+<label>الآلة<select id="inst"><option value="piano">بيانو</option><option value="guitar">جيتار كلاسيك</option></select></label>
+<input type="hidden" id="style" value="flow">
+<label>الإيقاع<select id="drums"><option value="">من غير إيقاع</option></select></label>
+<label>المقام والأساس<select id="key"></select></label>
+<label>السرعة (BPM)<input type="number" id="bpm" min="50" max="180"></label>
+<label>العدّ في المازورة<select id="beats"><option>4</option><option>3</option><option>2</option></select></label>
+</div>
+<label>أول نبضة بعد كام ثانية<input type="number" id="off" min="0" step="0.05"></label>
+<label>صوتك<input type="range" id="vv" min="0" max="1.5" step="0.05" value="1"></label>
+<label>صوت الآلة<input type="range" id="iv" min="0" max="1.5" step="0.05" value="0.7"></label>
+<button id="play">شغّل</button>
+<button id="save" disabled>احفظ WAV</button>
+<button id="clean" hidden>امسح التكة من التسجيل</button>
+<button id="other">الكورد ده مش راكب، جرّب غيره</button>
+<p id="which" role="status">وانت بتسمع، دوس على الزرار عند الحتة اللي مش عاجباك.</p>
+<div id="bars"></div>
+<p>تقدر تغير أي كورد وتشغّل تاني.</p>
+<p><small>نقلات الكوردات مستفادة من ChoCo (رخصة CC BY 4.0). </small></p>
+<p><small>تحديد النغمات بـ Basic Pitch من Spotify (رخصة Apache 2.0). </small></p>
+<p><small>عينات البيانو: Salamander Grand Piano (Alexander Holm)، والجيتار من مشروع tonejs-instruments، برخصة CC BY 3.0.</small></p>
+</div>
+</main>
+<script src="basic-pitch.bundle.js"></script>
+<script src="model.js"></script>
+<script src="samples.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
