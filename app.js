@@ -302,7 +302,16 @@ function harmonise(){
       if((b==0||b==all.length-1)&&!i)v+=.2;
       if(tot){
         c.notes.forEach(n=>{const u=(n+2)%24;if(!c.notes.includes(u))v-=h[u]/tot*.7});
-        for(let k=Math.min(frames.length,Math.round(g.e/hopT))-1;k>=Math.round(g.s/hopT)&&k>=0;k--)if(frames[k].midi!==null&&frames[k].w>.9){v+=c.notes.includes(((Math.round(frames[k].midi*2)%24)+24)%24)?.18:-.06;break}
+        let firstNote=null,lastNote=null;
+        for(let k=Math.max(0,Math.round(g.s/hopT));k<Math.min(frames.length,Math.round(g.e/hopT));k++){
+          const f=frames[k];
+          if(f.midi===null||f.w<=.9)continue;
+          const pitch=((Math.round(f.midi*2)%24)+24)%24;
+          if(firstNote===null)firstNote=pitch;
+          lastNote=pitch;
+        }
+        if(firstNote!==null)v+=c.notes.includes(firstNote)?.07:-.025;
+        if(lastNote!==null)v+=c.notes.includes(lastNote)?(g.end||b===all.length-1?.27:.14):(g.end||b===all.length-1?-.09:-.04);
       }
       return v;
     });
