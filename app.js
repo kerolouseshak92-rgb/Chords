@@ -262,7 +262,7 @@ $('other').onclick=()=>{
 };
 function harmonise(){
   stop();cur=0;
-  const o=[],find=(r,q,base)=>o.find(c=>c.r==r&&c.q==q&&(!base||c.notes.slice(0,3).join(',')===base.notes.slice(0,3).join(',')));
+  const o=[],find=(r,q,base)=>o.find(c=>c.r==r&&c.q==q&&(!base||(base.q==='5'?c.notes[0]===base.notes[0]&&c.notes[2]===base.notes[1]:c.notes.slice(0,3).join(',')===base.notes.slice(0,3).join(','))));
   let all=segments(),score=null;const back=[],keys=localKeys(all),sets={},bases=[];
   [...new Set(keys)].forEach(k=>{sets[k]=options(k).map(c=>{let x=o.find(y=>y.name==c.name&&y.notes.join(',')===c.notes.join(','));if(!x){o.push(x={...c})}return {...x,w:c.w,ref:x}})});
   // GHAMMAZ: each maqam's main pivot/modulation note, in semitones above the tonic
