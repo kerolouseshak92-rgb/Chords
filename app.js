@@ -434,7 +434,7 @@ vg=ctx.createGain();ig=ctx.createGain();vg.connect(ctx.destination);
     }
     else if(style=='hit')for(let i=0;i<beats;i++)[bass,...v].forEach((m,j)=>src(note(m,kind),start+i*beat+j*(kind=='piano'?0:.018),out,beat*.95,i?.55:.75));
     else if(style=='pad'){hit(bass,start,.8);v.forEach((m,j)=>hit(m,start+(j+1)*.07,.65));hit(v[0]+12,start+len/2,.4)}
-    else if(kind=='piano'&&style!='padarp'){
+    else if(kind=='piano'&&style!='padarp'&&style!='arp'){
       hit(bass,start,.8);hit(bass+12,start,.4);
       for(let i=0;i<beats;i++){
         if(i%2==0)v.forEach(m=>hit(m,start+i*beat,i?.35:.5));
