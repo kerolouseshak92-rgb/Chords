@@ -81,9 +81,10 @@ small{color:color-mix(in srgb,var(--ink) 65%,transparent)}
 <div id="panel" hidden>
 <div class="row">
 <label>الآلة<select id="inst"><option value="piano">بيانو</option><option value="guitar">جيتار كلاسيك</option></select></label>
-<input type="hidden" id="style" value="flow">
+<label>أسلوب المصاحبة<select id="style"><option value="flow">مصاحبة مرنة مع الغناء</option><option value="hit">كوردات منتظمة</option><option value="pad">كوردات ممتدة وهادية</option><option value="arp">أربيجيو (نغمات متتابعة)</option><option value="auto">اختيار تلقائي حسب قوة الغناء</option></select></label>
 <label>الإيقاع<select id="drums"><option value="">من غير إيقاع</option></select></label>
 <label>المقام والأساس<select id="key"></select></label>
+<p id="keyConfidence" role="status" aria-live="polite"><small>أقرب المقامات هتظهر بعد تحليل التسجيل.</small></p>
 <label>السرعة (BPM)<input type="number" id="bpm" min="50" max="180"></label>
 <label>العدّ في المازورة<select id="beats"><option>4</option><option>3</option><option>2</option></select></label>
 </div>
