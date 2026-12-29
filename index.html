@@ -52,6 +52,9 @@ video{width:100%;border-radius:12px;margin-top:12px;border:1px solid var(--line)
 #bars select{appearance:none;border:1px solid var(--line);border-bottom:3px solid var(--line);border-radius:10px;background:var(--card);
   font:600 1.1rem "Reem Kufi",sans-serif;text-align:center;min-width:0;padding:12px 2px}
 #bars select.now{border-color:var(--acc2);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc2) 35%,transparent)}
+#keySuggestions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+#keySuggestions button{margin:0;padding:7px 12px;background:transparent;color:var(--acc2);border-color:var(--acc2);box-shadow:none;font-size:.88rem}
+#keySuggestions button.active{background:var(--acc2);color:var(--on)}
 small{color:color-mix(in srgb,var(--ink) 65%,transparent)}
 </style>
 </head>
@@ -85,6 +88,7 @@ small{color:color-mix(in srgb,var(--ink) 65%,transparent)}
 <label>الإيقاع<select id="drums"><option value="">من غير إيقاع</option></select></label>
 <label>المقام والأساس<select id="key"></select></label>
 <p id="keyConfidence" role="status" aria-live="polite"><small>أقرب المقامات هتظهر بعد تحليل التسجيل.</small></p>
+<div id="keySuggestions" aria-label="اختيار أحد أقرب المقامات"></div>
 <label>السرعة (BPM)<input type="number" id="bpm" min="50" max="180"></label>
 <label>العدّ في المازورة<select id="beats"><option>4</option><option>3</option><option>2</option></select></label>
 <p><small>تحليل النغمات والكوردات بيراعي أرباع التون في المقامات الشرقية، مش أنصاف التون بس.</small></p>
