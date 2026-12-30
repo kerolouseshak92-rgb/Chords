@@ -227,7 +227,9 @@ function options(k=+$('key').value){
     if(q!=='5'||third%2)notes.push(q==='sus4'?degree(3):third);
     notes.push(degree(4));
     if(['maj7','m7','7'].includes(q))notes.push(degree(6));
-    return {r,q,w,name:N[r]+q+(notes.some(n=>n%2)?' ربع تون':''),notes};
+    // Chord tones must be absolute 24-step pitch classes, matching histogram() and detected vocal notes.
+    const absoluteNotes=notes.map(n=>(n+root*2)%24);
+    return {r,q,w,name:N[r]+q+(absoluteNotes.some(n=>n%2)?' ربع تون':''),notes:absoluteNotes};
   };
   const out=list.map(([d,q,w])=>make((root+d)%12,q,w));
   if(mi<2)list.forEach(([d,q])=>{const r=(root+d)%12;out.push(make(r,q=='m'?'m7':(d==7||d==10?'7':'maj7'),0));if(d==7)out.push(make(r,'sus4',0))});
