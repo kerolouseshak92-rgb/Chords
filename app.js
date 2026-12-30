@@ -455,33 +455,45 @@ vg=ctx.createGain();ig=ctx.createGain();vg.connect(ctx.destination);
         }
         return best;
       };
-      const safeHit=(m,t,vel,dur)=>{
-        const sung=voiceAt(t);
-        if(sung!==null&&sung!==undefined){
-          const d=Math.abs((m-sung)%12),pc=Math.min(d,12-d);
-          if(pc<1.15)return;
+      const vocalDensityAt=t=>{
+        const center=Math.round((t-t0)/hopT),radius=Math.max(1,Math.round(.18/hopT));
+        let active=0,total=0;
+        for(let k=Math.max(0,center-radius);k<=Math.min(frames.length-1,center+radius);k++){
+          total++;if(frames[k]&&frames[k].midi!==null)active++;
         }
-        const at=t+rnd()*.009;
-        src(note(m,kind),at,out,Math.max(.09,dur||beat*.72),vel*(.92+rnd()*.16),kind=='piano'?4300:3300);
+        return total?active/total:0;
       };
-      // Establish the harmony without masking the first sung syllable.
-      safeHit(bass,start,.72,beat*.9);
-      if(beats>=3)safeHit(bass+12,start+beat*2,.34,beat*.55);
-      const pianoShape=[v[0],v[1],v[2]||v[0]+12,v[1],v[0]+12,v[2]||v[1]];
-      for(let i=0;i<beats*2;i++){
-        const t=start+i*beat/2,down=i%2===0,beatNo=Math.floor(i/2),sung=voiceAt(t);
+      const safeHit=(m,t,vel,dur)=>{
+        const sung=voiceAt(t);let level=vel;
+        if(sung!==null&&sung!==undefined){const distance=Math.abs(m-sung);if(distance<.75)level*=.48;else if(distance<1.5)level*=.72;}
+        const at=t+rnd()*.009;
+        src(note(m,kind),at,out,Math.max(.09,dur||grooveBeat*.72),level*(.92+rnd()*.16),kind=='piano'?4300:3300);
+      };
+      // Keep all chord sections aligned to one song-wide beat grid.
+      const grooveBeat=60/(+$('bpm').value||90);
+      const firstHalfBeat=Math.ceil((g.s-off)/grooveBeat*2-1e-6);
+      const lastHalfBeat=Math.ceil((g.e-off)/grooveBeat*2-1e-6);
+      // Separate the low foundation from the chord register.
+      const right=kind=='piano'?v.map(m=>m+12):v.map(m=>m+5);
+      const upper=[right[0],right[1],right[2]===undefined?right[0]+12:right[2]];
+      const pianoShape=[upper[0],upper[1],upper[2],upper[1],upper[0]+12,upper[2]];
+      safeHit(bass,start,.68,grooveBeat*.82);
+      if(kind=='piano'){upper.forEach((m,j)=>safeHit(m,start+.025+j*.012,.27-j*.025,grooveBeat*.52));}
+      else{[...right].reverse().forEach((m,j)=>safeHit(m,start+.025+j*.014,.24-j*.025,grooveBeat*.42));}
+      for(let pulse=firstHalfBeat;pulse<lastHalfBeat;pulse++){
+        const t=t0+off+pulse*grooveBeat/2;
+        if(t<start+.055||t>=end-.025)continue;
+        const down=pulse%2===0,beatNo=Math.floor(pulse/2),sung=voiceAt(t);
+        const vocalBusy=vocalDensityAt(t);
+        // Thin offbeat activity while a phrase is being sung; restore motion in the gaps.
+        if(vocalBusy>.78&&!down&&(kind=='piano'||pulse%4===1))continue;
         if(kind=='guitar'){
-          const seq=down?[bass,...v]:[...v].reverse();
-          seq.forEach((m,j)=>safeHit(m,t+j*.012,down?(beatNo%2===0?.36:.29):.19,beat*.34));
-          if(!down&&sung===null&&i<beats*2-1)safeHit(v[0]+12,t+.055,.16,beat*.28);
+          if(down){if(beatNo===2)safeHit(bass,t,.30,grooveBeat*.72);const accent=beatNo%2===0?.30:.23;right.forEach((m,j)=>safeHit(m,t+j*.014,accent*(1-j*.12),grooveBeat*.40));}
+          else{[...right].reverse().forEach((m,j)=>safeHit(m,t+j*.012,.13*(1-j*.12),grooveBeat*.25));if(sung===null&&pulse<lastHalfBeat-1)safeHit(upper[0]+12,t+.065,.12,grooveBeat*.22);}
         }else{
-          if(down&&(beatNo===0||beatNo===2)){
-            v.forEach((m,j)=>safeHit(m,t+j*.004,sung===null?.34:.22,beat*.48));
-          }else{
-            const m=pianoShape[i%pianoShape.length];
-            safeHit(m,t, sung===null?.30:.17,beat*.36);
-          }
-          if(!down&&sung===null&&i%4===3)safeHit(v[2]||v[0]+12,t+.035,.19,beat*.3);
+          if(down&&(beatNo===0||beatNo===2)){if(beatNo===2)safeHit(bass,t,.34,grooveBeat*.78);upper.forEach((m,j)=>safeHit(m,t+j*.009,sung===null?.29:.19,grooveBeat*.46));}
+          else{const m=pianoShape[pulse%pianoShape.length];safeHit(m,t,sung===null?.24:.14,grooveBeat*.34);}
+          if(!down&&sung===null&&pulse%4===3)safeHit(upper[2]+12,t+.035,.15,grooveBeat*.27);
         }
       }
       // Detect genuine vocal rests and answer them with short chord-tone fills.
@@ -493,7 +505,7 @@ vg=ctx.createGain();ig=ctx.createGain();vg.connect(ctx.destination);
         if((voiced||f===f1)&&gapStart>=0){
           const gapEnd=f*hopT,gapLen=gapEnd-gapStart;
           if(gapLen>=.34&&fills<3){
-            const seq=kind=='piano'?[v[0]+12,v[1]+12,v[2]+12,v[1]+12]:[v[0]+12,v[1]+12,v[2]+12];
+            const seq=kind=='piano'?[upper[0]+12,upper[1]+12,upper[2]+12,upper[1]+12]:[upper[0]+12,upper[1]+12,upper[2]+12];
             const spacing=kind=='piano'?.13:.17;
             for(let j=0;j<seq.length&&gapStart+.07+j*spacing<gapEnd-.04;j++)
               safeHit(seq[j],t0+gapStart+.07+j*spacing,kind=='piano'?.22:.18,.19);
