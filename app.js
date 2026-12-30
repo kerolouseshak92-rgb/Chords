@@ -455,6 +455,14 @@ vg=ctx.createGain();ig=ctx.createGain();vg.connect(ctx.destination);
         }
         return best;
       };
+      const vocalDensityAt=t=>{
+        const center=Math.round((t-t0)/hopT),radius=Math.max(1,Math.round(.18/hopT));
+        let active=0,total=0;
+        for(let k=Math.max(0,center-radius);k<=Math.min(frames.length-1,center+radius);k++){
+          total++;if(frames[k]&&frames[k].midi!==null)active++;
+        }
+        return total?active/total:0;
+      };
       const safeHit=(m,t,vel,dur)=>{
         const sung=voiceAt(t);let level=vel;
         if(sung!==null&&sung!==undefined){const distance=Math.abs(m-sung);if(distance<.75)level*=.48;else if(distance<1.5)level*=.72;}
@@ -476,6 +484,9 @@ vg=ctx.createGain();ig=ctx.createGain();vg.connect(ctx.destination);
         const t=t0+off+pulse*grooveBeat/2;
         if(t<start+.055||t>=end-.025)continue;
         const down=pulse%2===0,beatNo=Math.floor(pulse/2),sung=voiceAt(t);
+        const vocalBusy=vocalDensityAt(t);
+        // Thin offbeat activity while a phrase is being sung; restore motion in the gaps.
+        if(vocalBusy>.78&&!down&&(kind=='piano'||pulse%4===1))continue;
         if(kind=='guitar'){
           if(down){if(beatNo===2)safeHit(bass,t,.30,grooveBeat*.72);const accent=beatNo%2===0?.30:.23;right.forEach((m,j)=>safeHit(m,t+j*.014,accent*(1-j*.12),grooveBeat*.40));}
           else{[...right].reverse().forEach((m,j)=>safeHit(m,t+j*.012,.13*(1-j*.12),grooveBeat*.25));if(sung===null&&pulse<lastHalfBeat-1)safeHit(upper[0]+12,t+.065,.12,grooveBeat*.22);}
